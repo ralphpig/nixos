@@ -16,11 +16,14 @@ in
       # that, are picked per user in mod/user.
       #
       # All desktops are installed; switch by logging out and picking one from
-      # GDM's session menu (gear icon). GDM itself lives in gnome.
+      # the login screen's session menu.
       dux
       gnome
       hyprland
       niri
+
+      # Login screen: one of dux-greeter or gdm
+      dux-greeter
 
       docker
       ghostty
@@ -42,15 +45,11 @@ in
           autoLogin.enable = true;
           autoLogin.user = "ralphpig";
 
-          # Session GDM autologins into at boot ("gnome", "hyprland" or
-          # "niri"). Set to null to autologin into whichever session was used
-          # last instead.
+          # Session autologged into at boot ("gnome", "hyprland" or "niri").
+          # dux-greeter needs one set; with gdm, null autologins into whichever
+          # session was used last instead.
           defaultSession = "niri";
         };
-
-        # Autologin Workaround: https://github.com/NixOS/nixpkgs/issues/103746#issuecomment-945091229
-        systemd.services."getty@tty1".enable = false;
-        systemd.services."autovt@tty1".enable = false;
 
         # Desktop: always run at full performance, no profiles to switch. The
         # daemon would also hold up the shell at boot: it only starts after

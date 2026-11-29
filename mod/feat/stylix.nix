@@ -37,7 +37,8 @@
 
         # Overlays rebuild gnome-shell, gtksourceview and nixos-icons (and all
         # their dependents) from source on every scheme change. Only costs the
-        # themed GDM login screen and recolored NixOS logo; the desktop shell is
+        # themed GDM login screen (when ./gdm.nix is the login screen) and
+        # recolored NixOS logo; the desktop shell is
         # themed via home-manager and gtksourceview styles via ~/.local/share.
         overlays.enable = false;
       };

@@ -1,5 +1,6 @@
-# niri. Adds a "Niri" session to GDM's session menu. The shell itself (package,
-# service, theme, settings.json) is ../dux, which must be enabled too.
+# niri. Adds a "Niri" session to the login screen's session menu. The shell
+# itself (package, service, theme, settings.json) is ../dux, which must be
+# enabled too.
 #
 # Who owns what:
 # - Nix: ~/.config/niri/config.kdl (base config, below) and binds.kdl
@@ -18,9 +19,10 @@
   flake.modules.nixos.niri =
     { pkgs, ... }:
     {
-      # Session file for GDM (niri-session, which runs niri.service; that starts
-      # the shell, see the home half), xdg-desktop-portal-gnome for screen sharing,
-      # gnome-keyring, polkit, dconf.
+      # Session file for the login screen (niri-session, which runs
+      # niri.service; that starts the shell, see the home half),
+      # xdg-desktop-portal-gnome for screen sharing, gnome-keyring, polkit,
+      # dconf.
       programs.niri.enable = true;
 
       # X11 apps (Steam, some games, older Electron): niri starts it on demand
@@ -37,6 +39,7 @@
       ...
     }:
     let
+      keyboard = import ../_keyboard.nix;
       # niri's defaults apply without Stylix
       hasStylix = options ? stylix;
       cursor = if hasStylix then config.stylix.cursor else null;
@@ -145,11 +148,11 @@
         input {
             keyboard {
                 xkb {
-                    layout "us"
+                    layout "${keyboard.layout}"
                 }
-                // Same feel as GNOME (200ms delay, 30ms interval)
-                repeat-delay 200
-                repeat-rate 33
+                // Shared with GNOME and the greeter (../_keyboard.nix)
+                repeat-delay ${toString keyboard.repeatDelay}
+                repeat-rate ${toString (1000 / keyboard.repeatInterval)}
             }
             // Sloppy focus, but don't scroll the strip to a window the pointer
             // only grazes
@@ -198,6 +201,15 @@
 
         hotkey-overlay {
             skip-at-startup
+        }
+
+        // Let apps bring their window forward (switching workspace) when they
+        // ask, like GNOME's "is ready" flow: Zed opening a file from Sublime
+        // Merge's "open in editor", or Ghostty when a Claude notification is
+        // clicked. Their activation tokens aren't tied to a recent click in the
+        // focused window, so niri would otherwise only mark them urgent.
+        debug {
+            honor-xdg-activation-with-invalid-serial
         }
 
         // Alt+Tab window switcher. Listed to drop niri's default Super+Tab,

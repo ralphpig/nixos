@@ -1,15 +1,20 @@
-# GNOME on GDM.
+# GNOME. Adds a "GNOME" session to the login screen's session menu; the login
+# screen itself is picked by the host (../gdm.nix or ../dux-greeter.nix).
+let
+  keyboard = import ../_keyboard.nix; # shared with niri and the greeter
+in
 {
   flake.modules.nixos.gnome = {
     services.xserver = {
       enable = true;
 
-      # X11 only; GNOME (Wayland) takes repeat rate from dconf instead
+      # X11 only; GNOME (Wayland) takes repeat rate from dconf instead.
+      # xset takes a delay and a rate (repeats per second).
       displayManager.sessionCommands = ''
-        xset r rate 200 30
+        xset r rate ${toString keyboard.repeatDelay} ${toString (1000 / keyboard.repeatInterval)}
       '';
 
-      xkb.layout = "us";
+      xkb.layout = keyboard.layout;
       # xkb.options = "eurosign:e,caps:escape";
     };
 
@@ -20,11 +25,6 @@
         experimental-features=['scale-monitor-framebuffer', 'xwayland-native-scaling']
       '';
     };
-
-    services.displayManager = {
-      gdm.enable = true;
-    };
-
   };
 
   flake.modules.homeManager.gnome =
@@ -101,7 +101,7 @@
         "org/gnome/shell" = {
           last-selected-power-profile = "performance";
           # GNOME hides Log Out when there's only one user; needed to get back to
-          # GDM's session picker (GNOME <-> Hyprland)
+          # the login screen's session picker (GNOME <-> Hyprland/niri)
           always-show-log-out = true;
           favorite-apps = import ../_favorite-apps.nix; # shared with Dux Shell's dock
 
@@ -144,8 +144,8 @@
 
         # Keyboard
         "org/gnome/desktop/peripherals/keyboard" = {
-          delay = mkUint32 200;
-          repeat-interval = mkUint32 30;
+          delay = mkUint32 keyboard.repeatDelay;
+          repeat-interval = mkUint32 keyboard.repeatInterval;
         };
 
         # Keybindings

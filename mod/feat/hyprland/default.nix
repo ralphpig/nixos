@@ -1,5 +1,6 @@
-# Hyprland. Adds a "Hyprland" session to GDM's session menu. The shell itself (package,
-# service, theme, settings.json) is ../dux, which must be enabled too.
+# Hyprland. Adds a "Hyprland" session to the login screen's session menu. The
+# shell itself (package, service, theme, settings.json) is ../dux, which must
+# be enabled too.
 #
 # Who owns what:
 # - Nix: ~/.config/hypr/hyprland.lua (base config, below, plus keybinds from
@@ -11,7 +12,8 @@
 #   The whole directory is linked; ../dux says why.
 {
   flake.modules.nixos.hyprland = {
-    # Session file for GDM, xdg-desktop-portal-hyprland, polkit, dconf.
+    # Session file for the login screen, xdg-desktop-portal-hyprland, polkit,
+    # dconf.
     # Not using UWSM: home-manager's hyprland-session.target (the home half) is
     # what starts the shell.
     programs.hyprland.enable = true;

@@ -320,12 +320,11 @@
         "cpuUsage",
         "memUsage",
         {
-          "id": "notificationButton",
-          "enabled": false
-        },
-        {
-          "id": "battery",
-          "enabled": false
+          "id": "diskUsage",
+          "enabled": true,
+          "mountPath": "/home",
+          "diskUsageMode": 2,
+          "showMountPath": false
         },
         {
           "id": "vpn",
