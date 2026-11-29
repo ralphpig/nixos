@@ -84,6 +84,11 @@
           command = "zeditor";
         }
         {
+          workspace = "1";
+          appId = "^sublime_merge$";
+          command = "sublime_merge";
+        }
+        {
           workspace = "2";
           appId = ''^com\.mitchellh\.ghostty$'';
           command = "ghostty";
@@ -91,18 +96,13 @@
         }
         {
           workspace = "3";
-          appId = "^sublime_merge$";
-          command = "sublime_merge";
-        }
-        {
-          workspace = "4";
           appId = "^microsoft-edge$"; # not its PWAs (msedge-<id>-Default)
           command = "microsoft-edge";
           startupOnly = true;
         }
         {
           # Teams PWA: the id is per install, see ../_favorite-apps.nix
-          workspace = "5";
+          workspace = "4";
           appId = "^msedge-ompifgpmddkgmclendfeacglnodjjndh-Default$";
           command = "microsoft-edge --profile-directory=Default --app-id=ompifgpmddkgmclendfeacglnodjjndh";
           background = true;

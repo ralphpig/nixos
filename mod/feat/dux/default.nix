@@ -28,7 +28,7 @@
 { inputs, ... }:
 {
   flake.modules.nixos.dux =
-    { pkgs, ... }:
+    { lib, pkgs, ... }:
     {
       # The compositors' portals only do screen sharing/screenshots; the GTK one
       # covers file pickers and the rest.
@@ -37,7 +37,7 @@
       # What the shell's widgets talk to. GNOME already enables these; listed so
       # the shell doesn't depend on it.
       services.gnome.gnome-keyring.enable = true;
-      services.power-profiles-daemon.enable = true;
+      services.power-profiles-daemon.enable = lib.mkDefault true; # off on desktop hosts
       services.accounts-daemon.enable = true;
       services.upower.enable = true;
       services.geoclue2.enable = true; # night light schedule / weather location

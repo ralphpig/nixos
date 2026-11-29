@@ -52,6 +52,12 @@ in
         systemd.services."getty@tty1".enable = false;
         systemd.services."autovt@tty1".enable = false;
 
+        # Desktop: always run at full performance, no profiles to switch. The
+        # daemon would also hold up the shell at boot: it only starts after
+        # multi-user.target, and the shell waits for it.
+        services.power-profiles-daemon.enable = false;
+        powerManagement.cpuFreqGovernor = "performance";
+
         # Dual boot with Windows, which expects local time
         boot.loader.grub.useOSProber = true;
         time.hardwareClockInLocalTime = true;
