@@ -27,6 +27,11 @@
       url = "github:duxlabs-dev/dux-shell/stable";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Its login screen (greetd), split out of dux-shell.
+    dux-greeter = {
+      url = "github:duxlabs-dev/dux-greeter";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     elegant-grub2-themes = {
       url = "github:vinceliuice/Elegant-grub2-themes";
