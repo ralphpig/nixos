@@ -66,11 +66,11 @@
         "wpblur"
       ];
 
-      # Fixed workspaces "1"-"10", always there even when empty (like GNOME's
-      # static workspaces); more appear below them as needed. Super+1-0 go to
-      # them by name (./_binds.nix), so moving one in the overview doesn't
-      # change its key.
-      workspaces = map toString (lib.range 1 10);
+      # # Fixed workspaces "1"-"10", always there even when empty (like GNOME's
+      # # static workspaces); more appear below them as needed. Super+1-0 go to
+      # # them by name (./_binds.nix), so moving one in the overview doesn't
+      # # change its key.
+      # workspaces = map toString (lib.range 1 10);
 
       # Apps with a home workspace: started at login, and their windows open
       # there at full width (like Super+F). `startupOnly`: only windows opened in
@@ -80,71 +80,104 @@
       # 1, where the keyring prompt opens.
       # `background`: never take focus on opening. Find app ids with
       # `niri msg windows` or `niri msg pick-window`.
-      workspaceApps = [
+
+      monitor_left = "DP-3";
+      monitor_right = "DP-1";
+
+      workspaces = [
         {
-          workspace = "1";
+          name = "dev";
+          output = monitor_right;
+        }
+        {
+          name = "term";
+          output = monitor_right;
+        }
+        {
+          name = "browser";
+          output = monitor_right;
+        }
+        {
+          name = "chat";
+          output = monitor_right;
+        }
+        {
+          name = "notes";
+          output = monitor_right;
+        }
+        {
+          name = "media";
+          output = monitor_left;
+        }
+      ];
+
+      workspace_kdl = lib.concatMapStrings ({ name, output }: ''
+        workspace "${name}" {
+          open-on-output "${output}"
+        }
+      '') workspaces;
+
+      startup_apps = [
+        {
+          workspace = "dev";
           appId = ''^dev\.zed\.Zed$'';
           command = "zeditor";
         }
         {
-          workspace = "1";
+          workspace = "dev";
           appId = "^sublime_merge$";
           command = "sublime_merge";
         }
         {
-          workspace = "2";
+          workspace = "term";
           appId = ''^com\.mitchellh\.ghostty$'';
           command = "ghostty";
           startupOnly = true;
         }
         {
-          workspace = "3";
+          workspace = "browser";
           appId = "^microsoft-edge$"; # not its PWAs (msedge-<id>-Default)
           command = "microsoft-edge";
           startupOnly = true;
         }
         {
           # Teams PWA: the id is per install, see ../_favorite-apps.nix
-          workspace = "4";
+          workspace = "chat";
           appId = "^msedge-ompifgpmddkgmclendfeacglnodjjndh-Default$";
           command = "microsoft-edge --profile-directory=Default --app-id=ompifgpmddkgmclendfeacglnodjjndh";
-          background = true;
         }
         {
-          workspace = "10";
+          # Workflowy PWA: the id is per install, see ../_favorite-apps.nix
+          workspace = "notes";
+          appId = "^msedge-ifpboanaelncmlfhjbnnloipmogocahb-Default$";
+          command = "microsoft-edge --profile-directory=Default --app-id=ifpboanaelncmlfhjbnnloipmogocahb";
+        }
+        {
+          workspace = "media";
           appId = "^spotifast$";
           command = "spotifast";
-          background = true;
         }
       ];
 
-      workspaceKdl = lib.concatMapStrings (w: ''
-        workspace "${w}"
-      '') workspaces;
-
-      workspaceAppsKdl = lib.concatMapStrings (
+      startup_apps_kdl = lib.concatMapStrings (
         {
           workspace,
           appId,
           command,
           startupOnly ? false,
-          background ? false,
         }:
         ''
           spawn-sh-at-startup ${builtins.toJSON command}
           window-rule {
               match app-id=r#"${appId}"#${lib.optionalString startupOnly " at-startup=true"}
               open-on-workspace "${workspace}"
-              open-maximized true${lib.optionalString background "\n    open-focused false"}
-          }
-          window-rule {
-              match app-id=r#"${appId}"# at-startup=true
+              open-maximized true
               open-focused false
           }
         ''
-      ) workspaceApps;
+      ) startup_apps;
 
-      configKdl = ''
+      config_kdl = ''
         input {
             keyboard {
                 xkb {
@@ -231,8 +264,8 @@
             open-floating true
         }
 
-        ${workspaceKdl}
-        ${workspaceAppsKdl}
+        ${startup_apps_kdl}
+        ${workspace_kdl}
         include "binds.kdl"
 
         ${lib.concatMapStringsSep "\n" (f: ''include optional=true "dms/${f}.kdl"'') dmsFragments}
@@ -246,7 +279,7 @@
               "configKdl"
               "bindsKdl"
             ];
-            inherit configKdl;
+            configKdl = config_kdl;
             bindsKdl = import ./_binds.nix { inherit lib; };
           }
           ''

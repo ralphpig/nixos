@@ -34,90 +34,43 @@ let
       "Super+minus" = ''set-column-width "-10%";'';
       "Super+equal" = ''set-column-width "+10%";'';
       "Super+Ctrl+C" = "center-column;";
+
       # Stack windows into a column / back out, and show a column as tabs
       "Super+bracketleft" = "consume-or-expel-window-left;";
       "Super+bracketright" = "consume-or-expel-window-right;";
       "Super+T" = "toggle-column-tabbed-display;";
 
-      # WASD: W/S workspace up/down, A/D column left/right. With Shift,
-      # take the focused column along.
+      # Focus
       "Super+W" = "focus-workspace-up;";
       "Super+S" = "focus-workspace-down;";
-      "Super+A" = "focus-column-left;";
-      "Super+D" = "focus-column-right;";
-      "Super+Shift+W" = "move-column-to-workspace-up;";
-      "Super+Shift+S" = "move-column-to-workspace-down;";
-      "Super+Shift+A" = "move-column-left;";
-      "Super+Shift+D" = "move-column-right;";
-      "Super+Page_Up" = "focus-workspace-up;";
-      "Super+Page_Down" = "focus-workspace-down;";
-      "Super+Ctrl+Page_Up" = "move-workspace-up;";
-      "Super+Ctrl+Page_Down" = "move-workspace-down;";
-      # Wheel: workspaces; with Shift, columns
+      "Super+A" = "focus-column-or-monitor-left;";
+      "Super+D" = "focus-column-or-monitor-right;";
+      "Super+k" = "focus-workspace-up;";
+      "Super+j" = "focus-workspace-down;";
+      "Super+h" = "focus-column-or-monitor-left;";
+      "Super+l" = "focus-column-or-monitor-right;";
+
       "Super+WheelScrollUp cooldown-ms=150" = "focus-workspace-up;";
       "Super+WheelScrollDown cooldown-ms=150" = "focus-workspace-down;";
-      "Super+Shift+WheelScrollUp" = "focus-column-left;";
-      "Super+Shift+WheelScrollDown" = "focus-column-right;";
-      "Super+Home" = "focus-column-first;";
-      "Super+End" = "focus-column-last;";
+      "Super+Shift+WheelScrollUp" = "focus-column-or-monitor-left;";
+      "Super+Shift+WheelScrollDown" = "focus-column-or-monitor-right;";
+
+      # Move
+      "Super+Shift+W" = "move-column-to-workspace-up;";
+      "Super+Shift+S" = "move-column-to-workspace-down;";
+      "Super+Shift+A" = "move-column-left-or-to-monitor-left;";
+      "Super+Shift+D" = "move-column-right-or-to-monitor-right;";
+      "Super+Shift+k" = "move-column-to-workspace-up;";
+      "Super+Shift+j" = "move-column-to-workspace-down;";
+      "Super+Shift+h" = "move-column-left-or-to-monitor-left;";
+      "Super+Shift+l" = "move-column-right-or-to-monitor-right;";
     }
-    # Focus (Super) and move (Super+Shift) with arrows or hjkl. Up/down go
-    # past the top/bottom window of a column to the next workspace.
-    //
-      lib.concatMapAttrs
-        (
-          _:
-          {
-            keys,
-            focus,
-            move,
-          }:
-          lib.mergeAttrsList (
-            map (key: {
-              "Super+${key}" = "${focus};";
-              "Super+Shift+${key}" = "${move};";
-            }) keys
-          )
-        )
-        {
-          l = {
-            keys = [
-              "Left"
-              "H"
-            ];
-            focus = "focus-column-left";
-            move = "move-column-left";
-          };
-          d = {
-            keys = [
-              "Down"
-              "J"
-            ];
-            focus = "focus-window-or-workspace-down";
-            move = "move-window-down-or-to-workspace-down";
-          };
-          u = {
-            keys = [
-              "Up"
-              "K"
-            ];
-            focus = "focus-window-or-workspace-up";
-            move = "move-window-up-or-to-workspace-up";
-          };
-          r = {
-            keys = [
-              "Right"
-              "L"
-            ];
-            focus = "focus-column-right";
-            move = "move-column-right";
-          };
-        }
+
     # Workspaces "1"-"10" (key 0 is 10), by name (./default.nix): go (Super) and
     # send column (Super+Shift)
     // lib.concatMapAttrs (key: n: {
-      "Super+${key}" = "focus-workspace \"${n}\";";
-      "Super+Shift+${key}" = "move-column-to-workspace \"${n}\";";
+      "Super+${key}" = "focus-workspace ${n};";
+      "Super+Shift+${key}" = "move-column-to-workspace ${n};";
     }) (lib.genAttrs (map toString (lib.range 1 9)) lib.id // { "0" = "10"; });
 
   # Media keys: also on the lock screen. niri repeats held keys by default.
