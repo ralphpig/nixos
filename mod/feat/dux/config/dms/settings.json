@@ -946,5 +946,7 @@
   "frameLauncherEmergeSide": "bottom",
   "frameLauncherArcExtender": false,
   "showAmPm": true,
-  "barInsetPaddingShared": 5
+  "barInsetPaddingShared": 5,
+  "displaySnapToEdge": true,
+  "displayNameMode": "system"
 }

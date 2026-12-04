@@ -16,6 +16,12 @@
           # (what GNOME Console used)
           font-family = lib.mkForce "Iosevka Ralphpig Term";
 
+          # Remote hosts rarely have xterm-ghostty's terminfo. Over `ssh`, copy it
+          # to the remote (ssh-terminfo, cached after the first time), and fall
+          # back to TERM=xterm-256color if that fails (ssh-env). Features not
+          # listed keep their defaults.
+          shell-integration-features = "ssh-terminfo,ssh-env";
+
           # Vim-style splits (on top of the defaults: Ctrl-Shift-O/E to split
           # right/down, Ctrl-Shift-Enter to zoom). Ghostty takes these keys
           # before the shell, so zsh's Alt-H (help) / Alt-L (lowercase) are lost.

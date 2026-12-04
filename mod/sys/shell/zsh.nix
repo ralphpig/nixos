@@ -27,10 +27,19 @@
         # Bits oh-my-zsh used to provide
         bindkey '^[[1;5C' forward-word    # Ctrl-Right
         bindkey '^[[1;5D' backward-word   # Ctrl-Left
+        bindkey '^[[1;6C' end-of-line       # Ctrl-Shift-Right
+        bindkey '^[[1;6D' beginning-of-line # Ctrl-Shift-Left
         bindkey '^[[3~'   delete-char     # Delete
-        bindkey '^[[H'    beginning-of-line # Home
-        bindkey '^[[F'    end-of-line     # End
         bindkey '^[[Z'    reverse-menu-complete # Shift-Tab
+
+        # Home/End. NixOS's /etc/zinputrc puts the terminal in application
+        # keypad mode (smkx) while editing, so these arrive as ^[OH/^[OF. It
+        # binds them too, but into whatever keymap was active then: vi, since
+        # $EDITOR is nvim. Bind both forms here, in emacs.
+        bindkey '^[[H' beginning-of-line
+        bindkey '^[OH' beginning-of-line
+        bindkey '^[[F' end-of-line
+        bindkey '^[OF' end-of-line
 
         # Ctrl-Shift-<key> = Ctrl-<key>. Ghostty sends these as CSI u; other
         # terminals send the plain control char, which is already bound.

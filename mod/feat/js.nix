@@ -2,7 +2,7 @@
 {
   flake.modules.homeManager.js = { pkgs, ... }: {
     home.packages = with pkgs; [
-      deno
+      # deno
       eslint
       husky
       nodejs_22
