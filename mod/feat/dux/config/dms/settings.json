@@ -313,7 +313,7 @@
         },
         {
           "id": "systemTray",
-          "enabled": false,
+          "enabled": true,
           "trayUseInlineExpansion": false,
           "trayPopupSingleLine": true
         },
