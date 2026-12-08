@@ -26,6 +26,7 @@ in
       dux-greeter
 
       docker
+      game
       ghostty
       spotifast
       stylix

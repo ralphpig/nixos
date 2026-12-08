@@ -299,5 +299,26 @@
 
       # Start the shell (../dux) with the niri session
       systemd.user.targets.dux-shell.Install.WantedBy = [ "niri.service" ];
+
+      # X11 apps can't scale per monitor, and xwayland-satellite tells them
+      # scale 1 (96 DPI), so they're tiny on the 4K monitor (scale 1.5).
+      # Chromium-based ones (Steam, Electron) take their scale from XSETTINGS,
+      # so advertise 144 DPI (1.5 × 96, in 1024ths) over xwayland-satellite's
+      # own. Oversized on the 1080p monitor (scale 1). Only under niri: GNOME
+      # runs its own XSETTINGS daemon.
+      services.xsettingsd = {
+        enable = true;
+        settings."Xft/DPI" = 144 * 1024;
+      };
+      systemd.user.services.xsettingsd = {
+        Unit = {
+          After = lib.mkForce [ "niri.service" ];
+          PartOf = lib.mkForce [ "niri.service" ];
+        };
+        # Exits when xwayland-satellite (its X server) restarts
+        Service.Restart = lib.mkForce "always";
+        Service.RestartSec = 2;
+        Install.WantedBy = lib.mkForce [ "niri.service" ];
+      };
     };
 }
