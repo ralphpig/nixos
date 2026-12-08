@@ -1,0 +1,303 @@
+# niri. Adds a "Niri" session to the login screen's session menu. The shell
+# itself (package, service, theme, settings.json) is ../dux, which must be
+# enabled too.
+#
+# Who owns what:
+# - Nix: ~/.config/niri/config.kdl (base config, below) and binds.kdl
+#   (./_binds.nix). Checked with `niri validate` at build time, so a broken
+#   config fails the rebuild instead of the session. niri reloads them live.
+# - Dotfiles in ./config, symlinked live (the shell's
+#   Settings app edits them; changes show up in `git diff`, no rebuild):
+#     ./config/niri-dms -> ~/.config/niri/dms  (monitors, input, layout,
+#                                               window rules, binds, cursor)
+#   The whole directory is linked; ../dux says why.
+#   Included after the base config, so what's set there wins (including
+#   binds made in the shell's keybinds editor, which go to dms/binds.kdl).
+#
+# Full config reference: https://yalter.github.io/niri/Configuration:-Introduction
+{
+  flake.modules.nixos.niri =
+    { pkgs, ... }:
+    {
+      # Session file for the login screen (niri-session, which runs
+      # niri.service; that starts the shell, see the home half),
+      # xdg-desktop-portal-gnome for screen sharing, gnome-keyring, polkit,
+      # dconf.
+      programs.niri.enable = true;
+
+      # X11 apps (Steam, some games, older Electron): niri starts it on demand
+      # when it's on PATH
+      environment.systemPackages = [ pkgs.xwayland-satellite ];
+    };
+
+  flake.modules.homeManager.niri =
+    {
+      config,
+      lib,
+      options,
+      pkgs,
+      ...
+    }:
+    let
+      keyboard = import ../_keyboard.nix;
+      # niri's defaults apply without Stylix
+      hasStylix = options ? stylix;
+      cursor = if hasStylix then config.stylix.cursor else null;
+      focusRingColors = lib.optionalString hasStylix (
+        with config.lib.stylix.colors.withHashtag;
+        ''
+          active-color "${base0D}"
+          inactive-color "${base03}"
+          urgent-color "${base08}"
+        ''
+      );
+
+      # Fragments the shell writes into ~/.config/niri/dms/, in its stock order.
+      # Missing ones are skipped (most don't exist until set in Settings).
+      dmsFragments = [
+        "colors"
+        "layout"
+        "alttab"
+        "binds"
+        "outputs"
+        "cursor"
+        "input"
+        "windowrules"
+        "wpblur"
+      ];
+
+      # # Fixed workspaces "1"-"10", always there even when empty (like GNOME's
+      # # static workspaces); more appear below them as needed. Super+1-0 go to
+      # # them by name (./_binds.nix), so moving one in the overview doesn't
+      # # change its key.
+      # workspaces = map toString (lib.range 1 10);
+
+      # Apps with a home workspace: started at login, and their windows open
+      # there at full width (like Super+F). `startupOnly`: only windows opened in
+      # niri's first minute (so a terminal or browser window opened later stays
+      # where you are, at the default width).
+      # None of them take focus in that first minute, so login stays on workspace
+      # 1, where the keyring prompt opens.
+      # `background`: never take focus on opening. Find app ids with
+      # `niri msg windows` or `niri msg pick-window`.
+
+      monitor_left = "DP-3";
+      monitor_right = "DP-1";
+
+      workspaces = [
+        {
+          name = "dev";
+          output = monitor_right;
+        }
+        {
+          name = "term";
+          output = monitor_right;
+        }
+        {
+          name = "browser";
+          output = monitor_right;
+        }
+        {
+          name = "chat";
+          output = monitor_right;
+        }
+        {
+          name = "notes";
+          output = monitor_right;
+        }
+        {
+          name = "media";
+          output = monitor_left;
+        }
+      ];
+
+      workspace_kdl = lib.concatMapStrings ({ name, output }: ''
+        workspace "${name}" {
+          open-on-output "${output}"
+        }
+      '') workspaces;
+
+      startup_apps = [
+        {
+          workspace = "dev";
+          appId = ''^dev\.zed\.Zed$'';
+          command = "zeditor";
+        }
+        {
+          workspace = "dev";
+          appId = "^sublime_merge$";
+          command = "sublime_merge";
+        }
+        {
+          workspace = "term";
+          appId = ''^com\.mitchellh\.ghostty$'';
+          command = "ghostty";
+          startupOnly = true;
+        }
+        {
+          workspace = "browser";
+          appId = "^microsoft-edge$"; # not its PWAs (msedge-<id>-Default)
+          command = "microsoft-edge";
+          startupOnly = true;
+        }
+        {
+          # Teams PWA: the id is per install, see ../_favorite-apps.nix
+          workspace = "chat";
+          appId = "^msedge-ompifgpmddkgmclendfeacglnodjjndh-Default$";
+          command = "microsoft-edge --profile-directory=Default --app-id=ompifgpmddkgmclendfeacglnodjjndh";
+        }
+        {
+          # Workflowy PWA: the id is per install, see ../_favorite-apps.nix
+          workspace = "notes";
+          appId = "^msedge-ifpboanaelncmlfhjbnnloipmogocahb-Default$";
+          command = "microsoft-edge --profile-directory=Default --app-id=ifpboanaelncmlfhjbnnloipmogocahb";
+        }
+        {
+          workspace = "media";
+          appId = "^spotifast$";
+          command = "spotifast";
+        }
+      ];
+
+      startup_apps_kdl = lib.concatMapStrings (
+        {
+          workspace,
+          appId,
+          command,
+          startupOnly ? false,
+        }:
+        ''
+          spawn-sh-at-startup ${builtins.toJSON command}
+          window-rule {
+              match app-id=r#"${appId}"#${lib.optionalString startupOnly " at-startup=true"}
+              open-on-workspace "${workspace}"
+              open-maximized true
+              open-focused false
+          }
+        ''
+      ) startup_apps;
+
+      config_kdl = ''
+        input {
+            keyboard {
+                xkb {
+                    layout "${keyboard.layout}"
+                }
+                // Shared with GNOME and the greeter (../_keyboard.nix)
+                repeat-delay ${toString keyboard.repeatDelay}
+                repeat-rate ${toString (1000 / keyboard.repeatInterval)}
+            }
+            // Sloppy focus, but don't scroll the strip to a window the pointer
+            // only grazes
+            focus-follows-mouse max-scroll-amount="0%"
+        }
+
+        layout {
+            // The shell draws the wallpaper (also behind the overview)
+            background-color "transparent"
+            center-focused-column "never"
+            preset-column-widths {
+                proportion 0.33333
+                proportion 0.5
+                proportion 0.66667
+            }
+            default-column-width { proportion 0.5; }
+            // Widths come from the shell's layout.kdl; colors from Stylix
+            focus-ring {
+                ${focusRingColors}
+            }
+            border {
+                off
+            }
+        }
+
+        ${lib.optionalString (cursor != null) ''
+          cursor {
+              xcursor-theme "${cursor.name}"
+              xcursor-size ${toString cursor.size}
+          }
+        ''}
+
+        // Windows have no title bars
+        prefer-no-csd
+
+        // The shell's wallpaper layer stays put while workspaces zoom out
+        layer-rule {
+            match namespace="^quickshell$"
+            place-within-backdrop true
+        }
+        overview {
+            workspace-shadow {
+                off
+            }
+        }
+
+        hotkey-overlay {
+            skip-at-startup
+        }
+
+        // Let apps bring their window forward (switching workspace) when they
+        // ask, like GNOME's "is ready" flow: Zed opening a file from Sublime
+        // Merge's "open in editor", or Ghostty when a Claude notification is
+        // clicked. Their activation tokens aren't tied to a recent click in the
+        // focused window, so niri would otherwise only mark them urgent.
+        debug {
+            honor-xdg-activation-with-invalid-serial
+        }
+
+        // Alt+Tab window switcher. Listed to drop niri's default Super+Tab,
+        // which is the overview here (./_binds.nix).
+        recent-windows {
+            binds {
+                Alt+Tab         { next-window scope="output"; }
+                Alt+Shift+Tab   { previous-window scope="output"; }
+                Alt+grave       { next-window filter="app-id"; }
+                Alt+Shift+grave { previous-window filter="app-id"; }
+            }
+        }
+
+        window-rule {
+            match app-id=r#"^org\.gnome\.Calculator$"#
+            match app-id=r#"^xdg-desktop-portal"#
+            match app-id=r#"^nm-connection-editor$"#
+            match app-id=r#"firefox$"# title="^Picture-in-Picture$"
+            open-floating true
+        }
+
+        ${startup_apps_kdl}
+        ${workspace_kdl}
+        include "binds.kdl"
+
+        ${lib.concatMapStringsSep "\n" (f: ''include optional=true "dms/${f}.kdl"'') dmsFragments}
+      '';
+
+      niriConfig =
+        pkgs.runCommand "niri-config"
+          {
+            nativeBuildInputs = [ pkgs.niri ];
+            passAsFile = [
+              "configKdl"
+              "bindsKdl"
+            ];
+            configKdl = config_kdl;
+            bindsKdl = import ./_binds.nix { inherit lib; };
+          }
+          ''
+            mkdir $out
+            cp $configKdlPath $out/config.kdl
+            cp $bindsKdlPath $out/binds.kdl
+            niri validate -c $out/config.kdl
+          '';
+    in
+    {
+      xdg.configFile = {
+        "niri/config.kdl".source = "${niriConfig}/config.kdl";
+        "niri/binds.kdl".source = "${niriConfig}/binds.kdl";
+        "niri/dms".source =
+          config.lib.file.mkOutOfStoreSymlink "${config.my.repoDir}/mod/feat/niri/config/niri-dms";
+      };
+
+      # Start the shell (../dux) with the niri session
+      systemd.user.targets.dux-shell.Install.WantedBy = [ "niri.service" ];
+    };
+}
