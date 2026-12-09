@@ -17,13 +17,14 @@ in
       #
       # All desktops are installed; switch by logging out and picking one from
       # the login screen's session menu.
-      dux
       gnome
-      hyprland
+      # hyprland # only set up for dux
       niri
 
-      # Login screen: one of dux-greeter or gdm
-      dux-greeter
+      # Desktop shell for niri/hyprland: one of dux or noctalia. Each brings
+      # its own login screen (greetd); with neither, import gdm instead.
+      # dux
+      noctalia
 
       docker
       game
@@ -47,8 +48,8 @@ in
           autoLogin.user = "ralphpig";
 
           # Session autologged into at boot ("gnome", "hyprland" or "niri").
-          # dux-greeter needs one set; with gdm, null autologins into whichever
-          # session was used last instead.
+          # The shells' greeters need one set; with gdm, null autologins into
+          # whichever session was used last instead.
           defaultSession = "niri";
         };
 

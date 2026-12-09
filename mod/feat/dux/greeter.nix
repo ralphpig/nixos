@@ -1,6 +1,7 @@
-# Dux Shell's login screen (dux-greeter on greetd), run inside niri. Lists every
-# session the host's desktops register. Import one login screen per host: this
-# or ./gdm.nix.
+# Dux Shell's login screen (dux-greeter on greetd), run inside niri. Part of the
+# dux module: a host importing dux gets this login screen too, so it can't also
+# import ../gdm.nix or another shell (../noctalia brings its own greeter).
+# Lists every session the host's desktops register.
 #
 # Autologin is the host's: services.displayManager.autoLogin and defaultSession,
 # which the greeter module turns into greetd's initial_session. Logging out
@@ -13,7 +14,7 @@
 # (below) is included after it.
 { inputs, ... }:
 {
-  flake.modules.nixos.dux-greeter =
+  flake.modules.nixos.dux =
     {
       config,
       lib,
@@ -24,7 +25,7 @@
       inherit (config.services.displayManager) autoLogin;
       compositor = config.programs.dms-greeter.compositor.name;
       cursor = if options ? stylix then config.stylix.cursor else null;
-      keyboard = import ./_keyboard.nix; # shared with the desktops
+      keyboard = import ../_keyboard.nix; # shared with the desktops
     in
     {
       imports = [ inputs.dux-greeter.nixosModules.default ];
@@ -40,7 +41,7 @@
         // monitor's preferred mode, which can be 60 Hz). A copy taken at
         // rebuild: changes made in the shell's settings reach the greeter
         // on the next rebuild.
-        ${builtins.readFile ./niri/config/niri-dms/outputs.kdl}
+        ${builtins.readFile ../niri/config/niri-dms/outputs.kdl}
 
         input {
             keyboard {
@@ -68,7 +69,7 @@
       assertions = [
         {
           assertion = !config.services.displayManager.gdm.enable;
-          message = "dux-greeter and gdm are both enabled; import only one login screen.";
+          message = "dux (which brings dux-greeter) and gdm are both enabled; import only one login screen.";
         }
         {
           # Otherwise the greeter still builds with pkgs.<compositor>, but

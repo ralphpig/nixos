@@ -17,10 +17,11 @@ in
       # listed by the host.
       imports = with hm; [
         # Desktop
-        dux
         gnome
-        hyprland
+        # hyprland # only set up for dux
         niri
+        # dux # shell: one of dux or noctalia, same as the host
+        noctalia
 
         # Apps
         bitwarden

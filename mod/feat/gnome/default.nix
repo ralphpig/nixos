@@ -1,5 +1,5 @@
 # GNOME. Adds a "GNOME" session to the login screen's session menu; the login
-# screen itself is picked by the host (../gdm.nix or ../dux-greeter.nix).
+# screen itself is picked by the host (../gdm.nix, or the shell's greeter: ../dux, ../noctalia).
 let
   keyboard = import ../_keyboard.nix; # shared with niri and the greeter
 in

@@ -1,5 +1,6 @@
 # GDM login screen. Lists every session the host's desktops register (gear
-# icon). Import one login screen per host: this or ./dux-greeter.nix.
+# icon). Import one login screen per host: this, or a shell that brings its own
+# (./dux, ./noctalia).
 #
 # Autologin is the host's: services.displayManager.autoLogin and defaultSession.
 {

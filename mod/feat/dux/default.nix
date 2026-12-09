@@ -1,6 +1,6 @@
 # Dux Shell, shared by the compositors that run it (../hyprland, ../niri).
 # Features don't import each other, so list dux next to them in the host and
-# user.
+# user. The system half also brings the login screen (./greeter.nix).
 #
 # Dux Shell is the whole desktop: bar, launcher, notifications, control center,
 # OSD, lock screen, idle/suspend and polkit agent. Nothing else is needed for

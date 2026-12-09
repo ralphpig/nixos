@@ -33,6 +33,16 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Noctalia (v5), another desktop shell, and its login screen.
+    # The shell's nixpkgs isn't overridden so its binary cache (set up in
+    # mod/feat/noctalia) has it prebuilt; the cachix branch only moves to
+    # commits that are in the cache.
+    noctalia.url = "github:noctalia-dev/noctalia/cachix";
+    noctalia-greeter = {
+      url = "github:noctalia-dev/noctalia-greeter";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     elegant-grub2-themes = {
       url = "github:vinceliuice/Elegant-grub2-themes";
       inputs.nixpkgs.follows = "nixpkgs";

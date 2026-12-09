@@ -1,18 +1,20 @@
 # niri. Adds a "Niri" session to the login screen's session menu. The shell
-# itself (package, service, theme, settings.json) is ../dux, which must be
-# enabled too.
+# itself is a separate feature that must be enabled too: ../dux or
+# ../noctalia (exactly one; picked up from which one's home half is imported).
 #
 # Who owns what:
 # - Nix: ~/.config/niri/config.kdl (base config, below) and binds.kdl
 #   (./_binds.nix). Checked with `niri validate` at build time, so a broken
 #   config fails the rebuild instead of the session. niri reloads them live.
-# - Dotfiles in ./config, symlinked live (the shell's
-#   Settings app edits them; changes show up in `git diff`, no rebuild):
+# - Dotfiles in ./config, symlinked live (dux's Settings app edits them;
+#   changes show up in `git diff`, no rebuild):
 #     ./config/niri-dms -> ~/.config/niri/dms  (monitors, input, layout,
 #                                               window rules, binds, cursor)
 #   The whole directory is linked; ../dux says why.
 #   Included after the base config, so what's set there wins (including
 #   binds made in the shell's keybinds editor, which go to dms/binds.kdl).
+#   Noctalia doesn't write niri config: under it only the plain niri
+#   fragments (monitors, input, layout) are included, edited by hand.
 #
 # Full config reference: https://yalter.github.io/niri/Configuration:-Introduction
 {
@@ -40,6 +42,22 @@
     }:
     let
       keyboard = import ../_keyboard.nix;
+
+      # The desktop shell, from whichever one's home half is imported
+      shells = lib.filter (s: s.enable) [
+        {
+          name = "dux";
+          enable = config.programs.dank-material-shell.enable or false;
+        }
+        {
+          name = "noctalia";
+          enable = config.programs.noctalia.enable or false;
+        }
+      ];
+      shell = (lib.head (shells ++ [ { name = null; } ])).name;
+      isDux = shell == "dux";
+      isNoctalia = shell == "noctalia";
+
       # niri's defaults apply without Stylix
       hasStylix = options ? stylix;
       cursor = if hasStylix then config.stylix.cursor else null;
@@ -52,9 +70,11 @@
         ''
       );
 
-      # Fragments the shell writes into ~/.config/niri/dms/, in its stock order.
+      # Fragments dux writes into ~/.config/niri/dms/, in its stock order.
       # Missing ones are skipped (most don't exist until set in Settings).
-      dmsFragments = [
+      # Under another shell, only the plain niri ones (monitors, input, layout)
+      # are kept, read-only: nothing edits them then.
+      dmsFragments = lib.filter (f: isDux || !lib.elem f dmsOnlyFragments) [
         "colors"
         "layout"
         "alttab"
@@ -62,6 +82,13 @@
         "outputs"
         "cursor"
         "input"
+        "windowrules"
+        "wpblur"
+      ];
+      # Ones that call or style dux itself
+      dmsOnlyFragments = [
+        "colors"
+        "binds"
         "windowrules"
         "wpblur"
       ];
@@ -223,7 +250,8 @@
 
         // The shell's wallpaper layer stays put while workspaces zoom out
         layer-rule {
-            match namespace="^quickshell$"
+            ${lib.optionalString isDux ''match namespace="^quickshell$"''}
+            ${lib.optionalString isNoctalia ''match namespace="^noctalia-wallpaper"''}
             place-within-backdrop true
         }
         overview {
@@ -264,6 +292,16 @@
             open-floating true
         }
 
+        ${lib.optionalString isNoctalia ''
+          // The shell's Settings window
+          window-rule {
+              match app-id="dev.noctalia.Noctalia"
+              open-floating true
+              default-column-width { fixed 1080; }
+              default-window-height { fixed 920; }
+          }
+        ''}
+
         ${startup_apps_kdl}
         ${workspace_kdl}
         include "binds.kdl"
@@ -280,7 +318,7 @@
               "bindsKdl"
             ];
             configKdl = config_kdl;
-            bindsKdl = import ./_binds.nix { inherit lib; };
+            bindsKdl = import ./_binds.nix { inherit lib shell; };
           }
           ''
             mkdir $out
@@ -290,6 +328,15 @@
           '';
     in
     {
+      assertions = [
+        {
+          assertion = lib.length shells == 1;
+          message = "niri needs exactly one desktop shell's home module (dux or noctalia); found: ${
+            toString (map (s: s.name) shells)
+          }";
+        }
+      ];
+
       xdg.configFile = {
         "niri/config.kdl".source = "${niriConfig}/config.kdl";
         "niri/binds.kdl".source = "${niriConfig}/binds.kdl";
@@ -297,8 +344,10 @@
           config.lib.file.mkOutOfStoreSymlink "${config.my.repoDir}/mod/feat/niri/config/niri-dms";
       };
 
-      # Start the shell (../dux) with the niri session
-      systemd.user.targets.dux-shell.Install.WantedBy = [ "niri.service" ];
+      # Start the shell (../dux, ../noctalia) with the niri session
+      systemd.user.targets = lib.optionalAttrs (shell != null) {
+        "${shell}-shell".Install.WantedBy = [ "niri.service" ];
+      };
 
       # X11 apps can't scale per monitor, and xwayland-satellite tells them
       # scale 1 (96 DPI), so they're tiny on the 4K monitor (scale 1.5).

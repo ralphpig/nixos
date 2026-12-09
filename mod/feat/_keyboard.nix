@@ -1,5 +1,5 @@
 # Keyboard feel, shared by every desktop and the login screen: gnome, niri,
-# dux-greeter.
+# the shells' greeters.
 {
   layout = "us";
   # Ms before a held key repeats, and between repeats

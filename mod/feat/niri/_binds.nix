@@ -1,16 +1,25 @@
 # niri keybinds, as the KDL `binds` section. Imported by ./default.nix.
 #
 # Actions: https://yalter.github.io/niri/Configuration:-Key-Bindings
-# The shell's binds (launcher, quick settings, media keys...) are shared with
-# other compositors in ../dux/_binds.nix and rendered here.
-# Super+Shift+/ shows them all in the shell's cheat sheet.
+# The shell's binds (launcher, quick settings, media keys...) come from the
+# running shell, `shell` ("dux" or "noctalia"): ../dux/_binds.nix or
+# ../noctalia/_binds.nix, shared with other compositors and rendered here.
+# With dux, Super+Shift+/ shows them all in the shell's cheat sheet; with
+# noctalia it's niri's own hotkey overlay.
 #
 # niri lays windows out in columns on an endless horizontal strip, one strip
 # per workspace; workspaces stack vertically, with an empty one always at the
 # bottom. Super+drag moves a window, Super+right-drag resizes (built in).
-{ lib }:
+{ lib, shell }:
 let
-  shellBinds = import ../dux/_binds.nix;
+  shellBinds =
+    if shell == null then
+      {
+        commands = { };
+        media = { };
+      }
+    else
+      import (../. + "/${shell}/_binds.nix");
 
   spawn = cmd: "spawn-sh ${builtins.toJSON cmd};";
 
@@ -18,7 +27,8 @@ let
     lib.mapAttrs (_: spawn) shellBinds.commands
     // {
       "Super+Tab" = "toggle-overview;";
-      "Super+Shift+slash" = spawn "dms ipc call keybinds toggle niri";
+      "Super+Shift+slash" =
+        if shell == "dux" then spawn "dms ipc call keybinds toggle niri" else "show-hotkey-overlay;";
 
       # Windows
       "Super+Q" = "close-window;";
