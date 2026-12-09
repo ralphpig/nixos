@@ -45,10 +45,8 @@
           ];
         };
 
+        # systemd initrd is the only stage 1 since 26.11 (scripted initrd removed).
         initrd = {
-          verbose = lib.mkDefault false;
-          systemd.enable = true;
-
           # usbhid is in _hardware-configuration.nix's availableKernelModules, so it is
           # only loaded once udev matches a device. Load it unconditionally at stage 1
           # start instead, to shave what little can be shaved off the window between

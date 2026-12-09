@@ -18,13 +18,9 @@ in
       # xkb.options = "eurosign:e,caps:escape";
     };
 
-    services.desktopManager.gnome = {
-      enable = true;
-      extraGSettingsOverrides = ''
-        [org.gnome.mutter]
-        experimental-features=['scale-monitor-framebuffer', 'xwayland-native-scaling']
-      '';
-    };
+    # Fractional scaling is no longer experimental (mutter 51 dropped the
+    # org.gnome.mutter experimental-features key).
+    services.desktopManager.gnome.enable = true;
   };
 
   flake.modules.homeManager.gnome =

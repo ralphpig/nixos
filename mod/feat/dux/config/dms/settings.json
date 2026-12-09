@@ -318,6 +318,10 @@
           "trayPopupSingleLine": true
         },
         "cpuUsage",
+        {
+          "id": "cpuTemp",
+          "enabled": true
+        },
         "memUsage",
         {
           "id": "diskUsage",
