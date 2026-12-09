@@ -60,6 +60,7 @@ hidden_tabs = [ "monitor", "power", "bluetooth", "screen-time" ]
 auto_hide_reveal_delay_ms = 50
 background_opacity = 0.74999998323619366
 cross_axis_padding = 6
+enabled = true
 item_spacing = 4
 launcher_position = "start"
 layer = "overlay"

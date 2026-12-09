@@ -4,38 +4,34 @@
 # import each other, so list noctalia next to the compositor in the host and
 # user. The system half also brings the login screen (./greeter.nix).
 #
+# Package and modules are nixpkgs'/home-manager's (pkgs.noctalia, cached on
+# cache.nixos.org).
+#
 # Who owns what:
-# - Nix: the shell's package and service, and ~/.config/noctalia/config.toml
-#   (programs.noctalia.settings, below). Checked with `noctalia config
-#   validate` at build time. Stylix themes it (colors, font, wallpaper) through
-#   its own noctalia target, no extra code here.
 # - Dotfile in ./config, symlinked live (the shell's Settings app edits it;
 #   changes show up in `git diff`, no rebuild):
 #     ./config/settings.toml -> ~/.local/state/noctalia/settings.toml
-#   Loaded after config.toml, so what's set there wins (including a wallpaper
-#   picked in the shell over Stylix's). The shell saves through the symlink
-#   (temp file next to the target, renamed over it), so one file can be
-#   linked; the rest of ~/.local/state/noctalia is runtime state.
+#   Where settings go: change them in the shell and commit the diff. The shell
+#   saves through the symlink (temp file next to the target, renamed over
+#   it), so one file can be linked; the rest of ~/.local/state/noctalia is
+#   runtime state.
 #   All keys and their defaults: example.toml in the shell's source, or
 #   https://docs.noctalia.dev/noctalia/configuration/
+# - Nix: only what comes from elsewhere in this repo, in
+#   ~/.config/noctalia/config.toml (programs.noctalia.settings, checked with
+#   `noctalia config validate` at build time): Stylix's theme, font and
+#   wallpaper (through its own noctalia target, no code here), the dock's
+#   pins, and settings this module's setup depends on. settings.toml is
+#   loaded after it, so a value changed in the shell wins (including a
+#   wallpaper picked there over Stylix's); these are defaults, not enforced.
 #
 # Starting it: the service is wanted by noctalia-shell.target, which the
 # compositor pulls into its own session (not graphical-session.target, which
 # GNOME reaches too).
-{ inputs, ... }:
 {
   flake.modules.nixos.noctalia =
     { lib, pkgs, ... }:
     {
-      # Prebuilt shell (see the input in flake.nix). Only used once this is
-      # switched to; the first build compiles it.
-      nix.settings = {
-        extra-substituters = [ "https://noctalia.cachix.org" ];
-        extra-trusted-public-keys = [
-          "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
-        ];
-      };
-
       # The compositors' portals only do screen sharing/screenshots; the GTK one
       # covers file pickers and the rest.
       xdg.portal.extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
@@ -54,8 +50,6 @@
   flake.modules.homeManager.noctalia =
     { config, lib, ... }:
     {
-      imports = [ inputs.noctalia.homeModules.default ];
-
       xdg.stateFile."noctalia/settings.toml".source =
         config.lib.file.mkOutOfStoreSymlink "${config.my.repoDir}/mod/feat/noctalia/config/settings.toml";
 
@@ -65,19 +59,17 @@
 
         settings = {
           shell = {
-            # No other polkit agent runs under niri
+            # Nothing else answers polkit prompts under niri
             polkit_agent = true;
-            # Apps started from the launcher/dock survive a shell restart
-            # (recommended with the systemd service)
+            # Apps started from the shell get their own systemd units, so they
+            # survive the service restarting (which a rebuild that changes
+            # config.toml does)
             launch_apps_as_systemd_services = true;
           };
 
-          # The dock's pinned apps, same as GNOME's dash. Desktop file names
-          # without .desktop.
-          dock = {
-            enabled = true;
-            pinned = map (lib.removeSuffix ".desktop") (import ../_favorite-apps.nix);
-          };
+          # The dock's pinned apps, same as GNOME's dash (desktop file names
+          # without .desktop)
+          dock.pinned = map (lib.removeSuffix ".desktop") (import ../_favorite-apps.nix);
         };
       };
 

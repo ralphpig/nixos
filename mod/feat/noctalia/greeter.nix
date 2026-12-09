@@ -10,7 +10,8 @@
 # (below). Monitor layout/refresh rate: the shell's Settings → Greeter → Sync
 # copies them (and its appearance) over; the autologin user can do that
 # without a password.
-{ inputs, ... }:
+#
+# The greeter and its module are nixpkgs'.
 {
   flake.modules.nixos.noctalia =
     {
@@ -33,11 +34,9 @@
       '';
     in
     {
-      imports = [ inputs.noctalia-greeter.nixosModules.default ];
-
       services.displayManager.noctalia-greeter = {
         enable = true;
-        passwordless-sync-users = lib.optional (autoLogin.user != null) autoLogin.user;
+        passwordlessSyncUsers = lib.optional (autoLogin.user != null) autoLogin.user;
 
         settings = lib.mkMerge [
           {
@@ -82,6 +81,16 @@
           })
         ];
       };
+
+      # The sessions aren't linked into /run/current-system/sw/share, where the
+      # greeter looks by default
+      services.greetd.settings.default_session.command = lib.mkForce (
+        lib.concatStringsSep " " [
+          "${lib.getExe' pkgs.coreutils "env"}"
+          "XDG_DATA_DIRS=${sessionData.desktops}/share"
+          "${lib.getExe' config.services.displayManager.noctalia-greeter.package "noctalia-greeter-session"}"
+        ]
+      );
 
       services.greetd.settings.initial_session = lib.mkIf (autoLogin.enable && autoLogin.user != null) {
         inherit (autoLogin) user;
