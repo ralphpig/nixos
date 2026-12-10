@@ -9,7 +9,7 @@
     "niri"
   ],
   "configVersion": 42,
-  "interfaceStyle": "expressive",
+  "interfaceStyle": "classic",
   "density": "comfortable",
   "currentThemeCategory": "custom",
   "radiusStrength": 12,
@@ -908,7 +908,7 @@
   "blurForegroundLayers": true,
   "blurLayerOutlineOpacity": 0,
   "blurBorderOpacity": 0.85,
-  "radiusMode": "scale",
+  "radiusMode": "fixed",
   "controlCenterIconScale": 1,
   "containerSaturation": 100,
   "notificationCompactMode": false,
@@ -952,5 +952,6 @@
   "showAmPm": true,
   "barInsetPaddingShared": 5,
   "displaySnapToEdge": true,
-  "displayNameMode": "system"
+  "displayNameMode": "system",
+  "lockScreenWallpaperFillMode": "Fill"
 }

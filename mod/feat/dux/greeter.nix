@@ -1,6 +1,6 @@
-# Dux Shell's login screen (dux-greeter on greetd), run inside niri. Part of the
-# dux module: a host importing dux gets this login screen too, so it can't also
-# import ../gdm.nix or another shell (../noctalia brings its own greeter).
+# Dux Shell's login screen (dux-greeter on greetd), run inside niri. Its own
+# feature (dux-greeter); import one login screen per host: this, ../gdm.nix or
+# ../noctalia/greeter.nix (noctalia-greeter). Doesn't need the dux shell.
 # Lists every session the host's desktops register.
 #
 # Autologin is the host's: services.displayManager.autoLogin and defaultSession,
@@ -14,7 +14,7 @@
 # (below) is included after it.
 { inputs, ... }:
 {
-  flake.modules.nixos.dux =
+  flake.modules.nixos.dux-greeter =
     {
       config,
       lib,
@@ -69,7 +69,7 @@
       assertions = [
         {
           assertion = !config.services.displayManager.gdm.enable;
-          message = "dux (which brings dux-greeter) and gdm are both enabled; import only one login screen.";
+          message = "dux-greeter and gdm are both enabled; import only one login screen.";
         }
         {
           # Otherwise the greeter still builds with pkgs.<compositor>, but

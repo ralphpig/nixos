@@ -9,30 +9,30 @@ order = [ "default", "Left" ]
     capsule_thickness = 0.99999998137354851
     center = [ "taskbar" ]
     contact_shadow = true
-    end = []
+    end = [ "clipboard", "tray" ]
     font_family = "JetBrains Mono"
     font_weight = 400
-    margin_ends = 4
+    margin_ends = 0
     position = "left"
     radius = 6
-    reserve_space = false
-    scale = 1.1000000089406967
     shadow = false
-    smart_auto_hide = true
     start = []
+    thickness = 24
     widget_spacing = 16
 
     [bar.default]
-    background_opacity = 0.75
+    background_opacity = 0.4999999888241291
     capsule_radius = 4
     center = [ "clock", "notifications" ]
-    end = [ "tray", "caffeine", "clipboard", "network", "control-center", "session" ]
+    contact_shadow = true
+    end = [ "sysmon", "ram", "caffeine", "network", "session" ]
     font_family = "JetBrains Mono"
     font_weight = 400
-    margin_ends = 2
-    padding = 3
+    margin_ends = 0
+    padding = 12
     radius = 6
     start = [ "workspaces", "media" ]
+    thickness = 24
     widget_spacing = 16
 
 [control_center]
@@ -198,9 +198,6 @@ enabled = false
 [widget.brightness]
 enabled = false
 
-[widget.clipboard]
-enabled = false
-
 [widget.clock]
 format = "{:%l:%M:%S %p} | {:%a, %-e %b %Y}"
 
@@ -216,6 +213,8 @@ enabled = false
 [widget.media]
 art_size = 96
 hide_when_no_media = true
+max_length = 440
+title_scroll = "on_hover"
 
 [widget.network]
 peek = true

@@ -20,7 +20,8 @@ in
         gnome
         # hyprland # only set up for dux
         niri
-        # dux # shell: one of dux or noctalia, same as the host
+        # Shells: dux, noctalia or both, same as the host
+        dux
         noctalia
 
         # Apps

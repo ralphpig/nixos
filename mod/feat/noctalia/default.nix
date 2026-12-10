@@ -1,8 +1,10 @@
 # Noctalia (v5), a desktop shell for niri (../niri): bar, launcher,
 # notifications, control center, OSD, lock screen, idle and polkit agent.
-# An alternative to ../dux; import one shell per host and user. Features don't
-# import each other, so list noctalia next to the compositor in the host and
-# user. The system half also brings the login screen (./greeter.nix).
+# Can sit next to ../dux: each shell gets its own niri session in the login
+# screen's menu, "Niri (Noctalia)" / "Niri (Dux)" (../niri/_session.nix).
+# Features don't import each other, so list noctalia next to the compositor in
+# the host and user. Its login screen is a separate feature, noctalia-greeter
+# (./greeter.nix).
 #
 # Package and modules are nixpkgs'/home-manager's (pkgs.noctalia, cached on
 # cache.nixos.org).
@@ -30,7 +32,12 @@
 # GNOME reaches too).
 {
   flake.modules.nixos.noctalia =
-    { lib, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     {
       # The compositors' portals only do screen sharing/screenshots; the GTK one
       # covers file pickers and the rest.
@@ -45,6 +52,15 @@
 
       # Electron/Chromium apps (Edge, Spotify, Zed...) run natively on Wayland
       environment.sessionVariables.NIXOS_OZONE_WL = "1";
+
+      # "Niri (Noctalia)" in the login screen's session menu
+      services.displayManager.sessionPackages = lib.mkIf config.programs.niri.enable [
+        (import ../niri/_session.nix {
+          inherit pkgs;
+          shell = "noctalia";
+          label = "Noctalia";
+        })
+      ];
     };
 
   flake.modules.homeManager.noctalia =

@@ -1,7 +1,7 @@
 # Noctalia's login screen (noctalia-greeter on greetd, in its own bundled
-# compositor). Part of the noctalia module: a host importing noctalia gets this
-# login screen too, so it can't also import ../gdm.nix or another shell (../dux
-# brings its own greeter). Lists every session the host's desktops register.
+# compositor). Its own feature (noctalia-greeter); import one login screen per
+# host: this, ../gdm.nix or ../dux/greeter.nix (dux-greeter). Doesn't need the
+# noctalia shell. Lists every session the host's desktops register.
 #
 # Autologin is the host's: services.displayManager.autoLogin and defaultSession,
 # turned into greetd's initial_session below. Logging out lands on the greeter.
@@ -13,7 +13,7 @@
 #
 # The greeter and its module are nixpkgs'.
 {
-  flake.modules.nixos.noctalia =
+  flake.modules.nixos.noctalia-greeter =
     {
       config,
       lib,
@@ -104,7 +104,7 @@
       assertions = [
         {
           assertion = !config.services.displayManager.gdm.enable;
-          message = "noctalia (which brings noctalia-greeter) and gdm are both enabled; import only one login screen.";
+          message = "noctalia-greeter and gdm are both enabled; import only one login screen.";
         }
         {
           assertion = !(autoLogin.enable && autoLogin.user != null) || sessionData.autologinSession != null;

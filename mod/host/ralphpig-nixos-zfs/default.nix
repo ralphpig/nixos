@@ -21,10 +21,13 @@ in
       # hyprland # only set up for dux
       niri
 
-      # Desktop shell for niri/hyprland: one of dux or noctalia. Each brings
-      # its own login screen (greetd); with neither, import gdm instead.
-      # dux
+      # Desktop shells for niri/hyprland: dux, noctalia or both. Under niri
+      # each is its own session ("Niri (Dux)", "Niri (Noctalia)").
+      dux
       noctalia
+
+      # Login screen, one of: gdm, dux-greeter, noctalia-greeter
+      noctalia-greeter
 
       docker
       game
@@ -47,10 +50,11 @@ in
           autoLogin.enable = true;
           autoLogin.user = "ralphpig";
 
-          # Session autologged into at boot ("gnome", "hyprland" or "niri").
-          # The shells' greeters need one set; with gdm, null autologins into
-          # whichever session was used last instead.
-          defaultSession = "niri";
+          # Session autologged into at boot ("gnome", "hyprland", "niri",
+          # "niri-dux" or "niri-noctalia"). The shells' greeters need one set;
+          # with gdm, null autologins into whichever session was used last
+          # instead.
+          defaultSession = "niri-noctalia";
         };
 
         # Desktop: always run at full performance, no profiles to switch. The

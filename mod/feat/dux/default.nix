@@ -1,6 +1,9 @@
 # Dux Shell, shared by the compositors that run it (../hyprland, ../niri).
 # Features don't import each other, so list dux next to them in the host and
-# user. The system half also brings the login screen (./greeter.nix).
+# user. Its login screen is a separate feature, dux-greeter (./greeter.nix).
+#
+# Can sit next to ../noctalia: under niri each shell gets its own session in
+# the login screen's menu, "Niri (Dux)" / "Niri (Noctalia)" (../niri/_session.nix).
 #
 # Dux Shell is the whole desktop: bar, launcher, notifications, control center,
 # OSD, lock screen, idle/suspend and polkit agent. Nothing else is needed for
@@ -28,7 +31,12 @@
 { inputs, ... }:
 {
   flake.modules.nixos.dux =
-    { lib, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     {
       # The compositors' portals only do screen sharing/screenshots; the GTK one
       # covers file pickers and the rest.
@@ -44,6 +52,15 @@
 
       # Electron/Chromium apps (Edge, Spotify, Zed...) run natively on Wayland
       environment.sessionVariables.NIXOS_OZONE_WL = "1";
+
+      # "Niri (Dux)" in the login screen's session menu
+      services.displayManager.sessionPackages = lib.mkIf config.programs.niri.enable [
+        (import ../niri/_session.nix {
+          inherit pkgs;
+          shell = "dux";
+          label = "Dux";
+        })
+      ];
     };
 
   flake.modules.homeManager.dux =

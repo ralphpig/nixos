@@ -1,10 +1,13 @@
-# niri. Adds a "Niri" session to the login screen's session menu. The shell
-# itself is a separate feature that must be enabled too: ../dux or
-# ../noctalia (exactly one; picked up from which one's home half is imported).
+# niri. The shell is a separate feature that must be enabled too: ../dux,
+# ../noctalia or both (picked up from which home halves are imported). Each
+# shell's system half adds a "Niri (<Shell>)" session to the login screen's
+# menu (./_session.nix), which runs niri with that shell's config. The stock
+# "Niri" session runs the default one (noctalia's if it's there).
 #
 # Who owns what:
-# - Nix: ~/.config/niri/config.kdl (base config, below) and binds.kdl
-#   (./_binds.nix). Checked with `niri validate` at build time, so a broken
+# - Nix: ~/.config/niri/config-<shell>.kdl (base config, below; it starts the
+#   shell) and binds-<shell>.kdl (./_binds.nix), per shell; config.kdl is the
+#   default shell's. Checked with `niri validate` at build time, so a broken
 #   config fails the rebuild instead of the session. niri reloads them live.
 # - Dotfiles in ./config, symlinked live (dux's Settings app edits them;
 #   changes show up in `git diff`, no rebuild):
@@ -43,20 +46,23 @@
     let
       keyboard = import ../_keyboard.nix;
 
-      # The desktop shell, from whichever one's home half is imported
-      shells = lib.filter (s: s.enable) [
-        {
-          name = "dux";
-          enable = config.programs.dank-material-shell.enable or false;
-        }
-        {
-          name = "noctalia";
-          enable = config.programs.noctalia.enable or false;
-        }
-      ];
-      shell = (lib.head (shells ++ [ { name = null; } ])).name;
-      isDux = shell == "dux";
-      isNoctalia = shell == "noctalia";
+      # The desktop shells whose home halves are imported. Each gets its own
+      # config (config-<shell>.kdl), run by its own login-screen session
+      # (./_session.nix, registered by the shell's system half). Noctalia's is
+      # also the default config.kdl (the plain "Niri" session), if it's there.
+      shells = map (s: s.name) (
+        lib.filter (s: s.enable) [
+          {
+            name = "noctalia";
+            enable = config.programs.noctalia.enable or false;
+          }
+          {
+            name = "dux";
+            enable = config.programs.dank-material-shell.enable or false;
+          }
+        ]
+      );
+      defaultShell = lib.head shells;
 
       # niri's defaults apply without Stylix
       hasStylix = options ? stylix;
@@ -74,7 +80,7 @@
       # Missing ones are skipped (most don't exist until set in Settings).
       # Under another shell, only the plain niri ones (monitors, input, layout)
       # are kept, read-only: nothing edits them then.
-      dmsFragments = lib.filter (f: isDux || !lib.elem f dmsOnlyFragments) [
+      dmsFragments = isDux: lib.filter (f: isDux || !lib.elem f dmsOnlyFragments) [
         "colors"
         "layout"
         "alttab"
@@ -204,7 +210,17 @@
         ''
       ) startup_apps;
 
-      config_kdl = ''
+      config_kdl =
+        shell:
+        let
+          isDux = shell == "dux";
+          isNoctalia = shell == "noctalia";
+        in
+        ''
+        // Start this config's shell (../${shell}); the other one's session
+        // starts the other
+        spawn-at-startup "systemctl" "--user" "start" "${shell}-shell.target"
+
         input {
             keyboard {
                 xkb {
@@ -304,50 +320,56 @@
 
         ${startup_apps_kdl}
         ${workspace_kdl}
-        include "binds.kdl"
+        include "binds-${shell}.kdl"
 
-        ${lib.concatMapStringsSep "\n" (f: ''include optional=true "dms/${f}.kdl"'') dmsFragments}
+        ${lib.concatMapStringsSep "\n" (f: ''include optional=true "dms/${f}.kdl"'') (dmsFragments isDux)}
       '';
 
-      niriConfig =
-        pkgs.runCommand "niri-config"
-          {
-            nativeBuildInputs = [ pkgs.niri ];
-            passAsFile = [
-              "configKdl"
-              "bindsKdl"
-            ];
-            configKdl = config_kdl;
-            bindsKdl = import ./_binds.nix { inherit lib shell; };
-          }
-          ''
-            mkdir $out
-            cp $configKdlPath $out/config.kdl
-            cp $bindsKdlPath $out/binds.kdl
-            niri validate -c $out/config.kdl
-          '';
+      # config-<shell>.kdl and binds-<shell>.kdl for each shell, all validated
+      niriConfig = pkgs.runCommand "niri-config" { nativeBuildInputs = [ pkgs.niri ]; } ''
+        mkdir $out
+        ${lib.concatMapStrings (shell: ''
+          cp ${pkgs.writeText "config-${shell}.kdl" (config_kdl shell)} $out/config-${shell}.kdl
+          cp ${
+            pkgs.writeText "binds-${shell}.kdl" (import ./_binds.nix { inherit lib shell; })
+          } $out/binds-${shell}.kdl
+          niri validate -c $out/config-${shell}.kdl
+        '') shells}
+      '';
     in
     {
       assertions = [
         {
-          assertion = lib.length shells == 1;
-          message = "niri needs exactly one desktop shell's home module (dux or noctalia); found: ${
-            toString (map (s: s.name) shells)
-          }";
+          assertion = shells != [ ];
+          message = "niri needs a desktop shell's home module (dux and/or noctalia).";
         }
       ];
 
-      xdg.configFile = {
-        "niri/config.kdl".source = "${niriConfig}/config.kdl";
-        "niri/binds.kdl".source = "${niriConfig}/binds.kdl";
-        "niri/dms".source =
-          config.lib.file.mkOutOfStoreSymlink "${config.my.repoDir}/mod/feat/niri/config/niri-dms";
-      };
+      xdg.configFile = lib.mkMerge [
+        {
+          # The plain "Niri" session (and niri's commands) read config.kdl
+          "niri/config.kdl".source = "${niriConfig}/config-${defaultShell}.kdl";
+          "niri/dms".source =
+            config.lib.file.mkOutOfStoreSymlink "${config.my.repoDir}/mod/feat/niri/config/niri-dms";
 
-      # Start the shell (../dux, ../noctalia) with the niri session
-      systemd.user.targets = lib.optionalAttrs (shell != null) {
-        "${shell}-shell".Install.WantedBy = [ "niri.service" ];
-      };
+          # The per-shell sessions set NIRI_CONFIG, which niri-session imports
+          # into the user manager, where it would outlive the session: a later
+          # plain "Niri" login would still read the last shell's config.
+          # A drop-in, since a home-manager unit would replace the package's.
+          "systemd/user/niri.service.d/unset-config.conf".text = ''
+            [Service]
+            ExecStopPost=${lib.getExe' pkgs.systemd "systemctl"} --user unset-environment NIRI_CONFIG
+          '';
+        }
+        (lib.genAttrs' shells (shell: {
+          name = "niri/config-${shell}.kdl";
+          value.source = "${niriConfig}/config-${shell}.kdl";
+        }))
+        (lib.genAttrs' shells (shell: {
+          name = "niri/binds-${shell}.kdl";
+          value.source = "${niriConfig}/binds-${shell}.kdl";
+        }))
+      ];
 
       # X11 apps can't scale per monitor, and xwayland-satellite tells them
       # scale 1 (96 DPI), so they're tiny on the 4K monitor (scale 1.5).
