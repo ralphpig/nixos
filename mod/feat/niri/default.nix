@@ -300,6 +300,15 @@
             }
         }
 
+        // Blur behind every window. Only shows where an app draws a
+        // translucent background (its own opacity setting); niri does the
+        // blur, so apps don't need to ask for it.
+        window-rule {
+            background-effect {
+                blur true
+            }
+        }
+
         window-rule {
             match app-id=r#"^org\.gnome\.Calculator$"#
             match app-id=r#"^xdg-desktop-portal"#

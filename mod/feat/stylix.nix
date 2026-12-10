@@ -27,6 +27,12 @@
           size = 24;
         };
 
+        # See-through terminal backgrounds (Ghostty; also makes helix/btop drop
+        # their own background so it shows). niri blurs what's behind
+        # (mod/feat/niri). Not `desktop`/`popups`: those would override the
+        # shell's own opacity settings.
+        opacity.terminal = 0.85;
+
         # Stylix picks "gnome" on GNOME, but can only theme Qt apps via qtct
         # (qt5ct/qt6ct + Kvantum). Forced because its NixOS module sets it directly.
         targets.qt.platform = lib.mkForce "qtct";

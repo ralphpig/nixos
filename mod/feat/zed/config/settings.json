@@ -103,6 +103,26 @@
     "light": "Catppuccin Latte",
     "dark": "Catppuccin Mocha"
   },
+  // See-through window (niri blurs what's behind it): give the big surfaces
+  // alpha (popups/elevated surfaces stay opaque for legibility)
+  "theme_overrides": {
+    "Catppuccin Mocha": {
+      "background.appearance": "transparent",
+      "background": "#1e1e2ecc",
+      "editor.background": "#1e1e2eb3",
+      "editor.gutter.background": "#1e1e2e00",
+      "toolbar.background": "#1e1e2e00",
+      "terminal.background": "#1e1e2eb3",
+      "panel.background": "#18182599",
+      "tab_bar.background": "#11111b99",
+      "tab.active_background": "#1e1e2eb3",
+      "tab.inactive_background": "#0b0b1166",
+      "title_bar.background": "#11111b99",
+      "title_bar.inactive_background": "#17172599",
+      "status_bar.background": "#11111b99",
+      "scrollbar.track.background": "#00000000"
+    }
+  },
   /* Format / LSP */
   "format_on_save": "on",
   "prettier": {
