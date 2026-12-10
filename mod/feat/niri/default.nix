@@ -360,6 +360,18 @@
             [Service]
             ExecStopPost=${lib.getExe' pkgs.systemd "systemctl"} --user unset-environment NIRI_CONFIG
           '';
+
+          # niri.service starts XDG autostart entries, including GNOME's
+          # ibus-daemon one (NotShowIn=GNOME;KDE), which then warns in a
+          # notification that it wasn't started by the compositor. No input
+          # method is used under niri, so hide it (GNOME starts IBus its own
+          # way).
+          "autostart/ibus-daemon.desktop".text = ''
+            [Desktop Entry]
+            Type=Application
+            Name=IBus
+            Hidden=true
+          '';
         }
         (lib.genAttrs' shells (shell: {
           name = "niri/config-${shell}.kdl";

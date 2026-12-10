@@ -22,18 +22,21 @@ order = [ "default", "Left" ]
 
     [bar.default]
     background_opacity = 0.4999999888241291
+    capsule = true
+    capsule_fill = "tertiary_container"
+    capsule_opacity = 0.39999999105930328
     capsule_radius = 4
+    capsule_thickness = 0.79999998584389687
     center = [ "clock", "notifications" ]
     contact_shadow = true
     end = [ "sysmon", "ram", "caffeine", "network", "session" ]
     font_family = "JetBrains Mono"
     font_weight = 400
     margin_ends = 0
-    padding = 12
+    padding = 4
     radius = 6
     start = [ "workspaces", "media" ]
     thickness = 24
-    widget_spacing = 16
 
 [control_center]
 hidden_tabs = [ "monitor", "power", "bluetooth", "screen-time" ]
@@ -199,7 +202,7 @@ enabled = false
 enabled = false
 
 [widget.clock]
-format = "{:%l:%M:%S %p} | {:%a, %-e %b %Y}"
+format = "{:%l:%M:%S %p} • {:%a, %-e %b %Y}"
 
     [widget.clock.actions]
     left = "panel-toggle control-center"
@@ -211,7 +214,6 @@ enabled = false
 enabled = false
 
 [widget.media]
-art_size = 96
 hide_when_no_media = true
 max_length = 440
 title_scroll = "on_hover"

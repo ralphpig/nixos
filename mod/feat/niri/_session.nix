@@ -15,9 +15,15 @@
 }:
 let
   name = "niri-${shell}";
+  # The login screen runs this on its VT with stdout/stderr on the console.
+  # Between the greeter's compositor exiting and niri taking the screen, that
+  # console shows, along with anything printed by the login shell
+  # niri-session starts or by its systemctl calls. So: blank the console, hide
+  # its cursor, and send the output to the journal (`journalctl -t ${name}`).
   start = pkgs.writeShellScript "${name}-session" ''
     export NIRI_CONFIG="$HOME/.config/niri/config-${shell}.kdl"
-    exec niri-session "$@"
+    if [ -t 1 ]; then printf '\033[2J\033[H\033[?25l'; fi
+    exec ${pkgs.systemd}/bin/systemd-cat -t ${name} niri-session "$@"
   '';
 in
 (pkgs.writeTextDir "share/wayland-sessions/${name}.desktop" ''
